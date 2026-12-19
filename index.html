@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Overlay Extensible</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: transparent;
+      overflow: hidden;
+      width: 1920px;
+      height: 1080px;
+      color: #fff;
+      position: relative;
+    }
+
+    /* Contenedor de Reloj + Barra (arriba izquierda) */
+    .hud {
+      position: absolute;
+      top: 32px;
+      left: 32px;
+      width: 420px;
+      background: rgba(15, 15, 25, 0.85);
+      border: 2px solid #9146ff;
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+
+    .timer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .timer-label {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #c4a3ff;
+    }
+    .timer {
+      font-size: 40px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 12px rgba(145, 70, 255, 0.6);
+    }
+    .timer.paused { color: #ffad5c; }
+
+    .goal-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .bar-bg {
+      width: 100%;
+      height: 22px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #9146ff, #00f5d4);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    /* Ruleta (centro derecha, se oculta si no está activa) */
+    .wheel-wrap {
+      position: absolute;
+      top: 50%;
+      right: 80px;
+      transform: translateY(-50%) scale(0.9);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: rgba(15, 15, 25, 0.9);
+      border: 2px solid #00f5d4;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+    }
+    .wheel-wrap.show {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+    .pointer {
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 28px solid #ffdd57;
+      margin-bottom: -10px;
+      z-index: 2;
+    }
+    canvas { border-radius: 50%; }
+    .wheel-result {
+      margin-top: 14px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffdd57;
+      min-height: 28px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="timer-row">
+      <div class="timer-label" id="statusLabel">EN VIVO</div>
+      <div class="timer" id="timerDisplay">02:00:00</div>
+    </div>
+    <div class="goal-header">
+      <span id="goalTitle">Meta: Comer algo picoso</span>
+      <span id="goalNumbers">0 / 1000</span>
+    </div>
+    <div class="bar-bg">
+      <div class="bar-fill" id="barFill"></div>
+    </div>
+  </div>
+
+  <div class="wheel-wrap" id="wheelWrap">
+    <div class="pointer"></div>
+    <canvas id="wheelCanvas" width="380" height="380"></canvas>
+    <div class="wheel-result" id="wheelResult"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD3jg8mWicayFT_udeY2X1ERC01k8W_Lo0",
+      authDomain: "extensible-4b519.firebaseapp.com",
+      databaseURL: "https://extensible-4b519-default-rtdb.firebaseio.com",
+      projectId: "extensible-4b519",
+      storageBucket: "extensible-4b519.firebasestorage.app",
+      messagingSenderId: "385264552542",
+      appId: "1:385264552542:web:aeb48344f6721b783742cf"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // Edita aquí las opciones de tu ruleta (deben ser iguales en control.html)
+    const OPTIONS = [
+      "10 Sentadillas",
+      "5 min mudo",
+      "Tomar agua",
+      "Sensibilidad x2",
+      "+10 min reloj",
+      "Salvado",
+      "Cucharada salsa",
+      "-5 min reloj"
+    ];
+    const COLORS = ["#9146ff", "#00b4d8", "#f72585", "#4361ee", "#06d6a0", "#ff9f1c", "#e63946", "#7209b7"];
+
+    // --- RELOJ ---
+    let timerState = { running: false, endTime: 0, remainingMs: 2 * 3600 * 1000 };
+    const timerDisplay = document.getElementById("timerDisplay");
+    const statusLabel = document.getElementById("statusLabel");
+
+    function formatMs(ms) {
+      if (ms < 0) ms = 0;
+      const totalSec = Math.floor(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
+    }
+
+    setInterval(() => {
+      const ms = timerState.running ? (timerState.endTime - Date.now()) : timerState.remainingMs;
+      timerDisplay.textContent = formatMs(ms);
+      timerDisplay.classList.toggle("paused", !timerState.running);
+      statusLabel.textContent = timerState.running ? "EXTENSIBLE" : "PAUSADO";
+    }, 200);
+
+    // --- RULETA ---
+    const canvas = document.getElementById("wheelCanvas");
+    const ctx = canvas.getContext("2d");
+    const wheelWrap = document.getElementById("wheelWrap");
+    const wheelResult = document.getElementById("wheelResult");
+    let currentRotation = 0;
+    let lastSpinId = null;
+
+    function drawWheel(rotRad = 0) {
+      const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 6;
+      const arc = (2 * Math.PI) / OPTIONS.length;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < OPTIONS.length; i++) {
+        const start = rotRad + i * arc;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, start + arc);
+        ctx.fillStyle = COLORS[i % COLORS.length];
+        ctx.fill();
+        ctx.strokeStyle = "#111";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 16px Segoe UI";
+        ctx.fillText(OPTIONS[i], r - 18, 6);
+        ctx.restore();
+      }
+    }
+    drawWheel(0);
+
+    function spinTo(index) {
+      const arc = (2 * Math.PI) / OPTIONS.length;
+      // El puntero está arriba (-Math.PI / 2)
+      const targetAngle = -Math.PI / 2 - (index * arc + arc / 2);
+      const extraSpins = 5 * 2 * Math.PI;
+      const startRot = currentRotation % (2 * Math.PI);
+      const endRot = startRot + extraSpins + ((targetAngle - startRot) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+      const duration = 4200;
+      const startTime = performance.now();
+      wheelResult.textContent = "Girando...";
+
+      function animate(now) {
+        const t = Math.min((now - startTime) / duration, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        currentRotation = startRot + (endRot - startRot) * ease;
+        drawWheel(currentRotation);
+        if (t < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          wheelResult.textContent = "Resultado: " + OPTIONS[index];
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    // --- ESCUCHAR FIREBASE ---
+    onValue(ref(db, "extensible"), (snap) => {
+      const data = snap.val();
+      if (!data) return;
+
+      if (data.timer) timerState = data.timer;
+
+      if (data.goal) {
+        const { bits = 0, target = 1000, title = "Meta" } = data.goal;
+        document.getElementById("goalTitle").textContent = title;
+        document.getElementById("goalNumbers").textContent = `${bits} / ${target}`;
+        const pct = Math.min(100, Math.max(0, (bits / target) * 100));
+        document.getElementById("barFill").style.width = pct + "%";
+      }
+
+      if (data.wheel) {
+        wheelWrap.classList.toggle("show", !!data.wheel.show);
+        if (data.wheel.spinId && data.wheel.spinId !== lastSpinId) {
+          if (lastSpinId !== null) spinTo(data.wheel.targetIndex || 0);
+          lastSpinId = data.wheel.spinId;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
