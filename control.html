@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Extensible</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #0f0f19; color: #fff; padding: 16px; max-width: 480px; margin: auto; }
+    .card {
+      background: #1a1a2e;
+      border: 1px solid #303052;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    h2 { font-size: 16px; color: #c4a3ff; margin-bottom: 12px; }
+    .big-timer { font-size: 38px; font-weight: 800; text-align: center; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+    button {
+      padding: 14px 10px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      background: #2f2f54;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: #9146ff; }
+    .btn-green { background: #00a878; }
+    .btn-red { background: #d64550; }
+    .btn-teal { background: #00b4d8; }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #3c3c66;
+      background: #10101e;
+      color: #fff;
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+    .row-info { text-align: center; font-weight: 700; margin-bottom: 10px; color: #00f5d4; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Reloj del Extensible</h2>
+    <div class="big-timer" id="timerPreview">02:00:00</div>
+    <div class="grid">
+      <button class="btn-green" id="toggleBtn">Iniciar</button>
+      <button class="btn-red" id="resetTimerBtn">Reiniciar 2h</button>
+    </div>
+    <div class="grid-3">
+      <button onclick="addMin(1)">+1 min</button>
+      <button onclick="addMin(5)">+5 min</button>
+      <button onclick="addMin(15)">+15 min</button>
+      <button onclick="addMin(-1)">-1 min</button>
+      <button onclick="addMin(-5)">-5 min</button>
+      <button onclick="addMin(-15)">-15 min</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Barra de Metas</h2>
+    <div class="row-info" id="goalPreview">0 / 1000</div>
+    <div class="grid-3">
+      <button class="btn-primary" onclick="addBits(50)">+50</button>
+      <button class="btn-primary" onclick="addBits(100)">+100</button>
+      <button class="btn-primary" onclick="addBits(500)">+500</button>
+    </div>
+    <div class="grid">
+      <button onclick="addBits(-100)">-100</button>
+      <button class="btn-red" onclick="setBits(0)">Poner en 0</button>
+    </div>
+    <input id="titleInput" placeholder="Nombre de la meta" />
+    <input id="targetInput" type="number" placeholder="Objetivo (ej. 1000)" />
+    <button class="btn-teal" style="width:100%" onclick="saveGoalConfig()">Actualizar meta</button>
+  </div>
+
+  <div class="card">
+    <h2>Ruleta</h2>
+    <div class="grid">
+      <button class="btn-primary" onclick="spinWheel()">Girar Ruleta</button>
+      <button id="toggleWheelBtn" onclick="toggleWheel()">Mostrar / Ocultar</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD3jg8mWicayFT_udeY2X1ERC01k8W_Lo0",
+      authDomain: "extensible-4b519.firebaseapp.com",
+      databaseURL: "https://extensible-4b519-default-rtdb.firebaseio.com",
+      projectId: "extensible-4b519",
+      storageBucket: "extensible-4b519.firebasestorage.app",
+      messagingSenderId: "385264552542",
+      appId: "1:385264552542:web:aeb48344f6721b783742cf"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const OPTIONS_COUNT = 8;
+
+    let state = {
+      timer: { running: false, endTime: 0, remainingMs: 2 * 3600 * 1000 },
+      goal: { bits: 0, target: 1000, title: "Meta: Comer algo picoso" },
+      wheel: { show: false, spinId: 0, targetIndex: 0 }
+    };
+
+    onValue(ref(db, "extensible"), (snap) => {
+      const data = snap.val();
+      if (!data) {
+        set(ref(db, "extensible"), state);
+        return;
+      }
+      state = { ...state, ...data };
+      document.getElementById("toggleBtn").textContent = state.timer.running ? "Pausar" : "Iniciar";
+      document.getElementById("goalPreview").textContent = `${state.goal.title} (${state.goal.bits} / ${state.goal.target})`;
+      document.getElementById("toggleWheelBtn").textContent = state.wheel.show ? "Ocultar ruleta" : "Mostrar ruleta";
+    });
+
+    function formatMs(ms) {
+      if (ms < 0) ms = 0;
+      const totalSec = Math.floor(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
+    }
+
+    setInterval(() => {
+      const ms = state.timer.running ? (state.timer.endTime - Date.now()) : state.timer.remainingMs;
+      document.getElementById("timerPreview").textContent = formatMs(ms);
+    }, 200);
+
+    document.getElementById("toggleBtn").onclick = () => {
+      if (state.timer.running) {
+        const rem = Math.max(0, state.timer.endTime - Date.now());
+        update(ref(db, "extensible/timer"), { running: false, remainingMs: rem });
+      } else {
+        update(ref(db, "extensible/timer"), { running: true, endTime: Date.now() + state.timer.remainingMs });
+      }
+    };
+
+    document.getElementById("resetTimerBtn").onclick = () => {
+      update(ref(db, "extensible/timer"), { running: false, remainingMs: 2 * 3600 * 1000, endTime: 0 });
+    };
+
+    window.addMin = (mins) => {
+      const delta = mins * 60 * 1000;
+      if (state.timer.running) {
+        update(ref(db, "extensible/timer"), { endTime: Math.max(Date.now(), state.timer.endTime + delta) });
+      } else {
+        update(ref(db, "extensible/timer"), { remainingMs: Math.max(0, state.timer.remainingMs + delta) });
+      }
+    };
+
+    window.addBits = (n) => {
+      update(ref(db, "extensible/goal"), { bits: Math.max(0, (state.goal.bits || 0) + n) });
+    };
+    window.setBits = (n) => {
+      update(ref(db, "extensible/goal"), { bits: n });
+    };
+    window.saveGoalConfig = () => {
+      const title = document.getElementById("titleInput").value.trim() || state.goal.title;
+      const target = Number(document.getElementById("targetInput").value) || state.goal.target;
+      update(ref(db, "extensible/goal"), { title, target });
+    };
+
+    window.toggleWheel = () => {
+      update(ref(db, "extensible/wheel"), { show: !state.wheel.show });
+    };
+    window.spinWheel = () => {
+      const targetIndex = Math.floor(Math.random() * OPTIONS_COUNT);
+      update(ref(db, "extensible/wheel"), { show: true, targetIndex, spinId: Date.now() });
+    };
+  </script>
+</body>
+</html>
