@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -6,47 +6,67 @@
   <title>Control Extensible</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body { background: #0f0f19; color: #fff; padding: 16px; max-width: 480px; margin: auto; }
+    body { background: #0d0b1a; color: #fff; padding: 14px; max-width: 500px; margin: auto; padding-bottom: 40px; }
     .card {
-      background: #1a1a2e;
-      border: 1px solid #303052;
+      background: #18142e;
+      border: 1px solid #312a5e;
       border-radius: 16px;
       padding: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    h2 { font-size: 16px; color: #c4a3ff; margin-bottom: 12px; }
+    h2 { font-size: 15px; color: #c4b5fd; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.8px; }
     .big-timer { font-size: 38px; font-weight: 800; text-align: center; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
     .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
     button {
-      padding: 14px 10px;
+      padding: 12px 10px;
       border: none;
-      border-radius: 12px;
-      font-size: 15px;
+      border-radius: 10px;
+      font-size: 14px;
       font-weight: 700;
       color: #fff;
-      background: #2f2f54;
+      background: #2b2450;
       cursor: pointer;
     }
     button:active { transform: scale(0.97); }
-    .btn-primary { background: #9146ff; }
-    .btn-green { background: #00a878; }
-    .btn-red { background: #d64550; }
-    .btn-teal { background: #00b4d8; }
+    .btn-primary { background: #7c3aed; }
+    .btn-green { background: #059669; }
+    .btn-red { background: #dc2626; }
+    .btn-teal { background: #0891b2; }
+    .btn-gold { background: #d97706; }
     input {
       width: 100%;
-      padding: 12px;
+      padding: 11px;
       border-radius: 10px;
-      border: 1px solid #3c3c66;
-      background: #10101e;
+      border: 1px solid #3c3470;
+      background: #0f0c20;
       color: #fff;
-      font-size: 15px;
+      font-size: 14px;
       margin-bottom: 8px;
     }
-    .row-info { text-align: center; font-weight: 700; margin-bottom: 10px; color: #00f5d4; }
+    .info { text-align: center; font-weight: 700; margin-bottom: 10px; color: #67e8f9; font-size: 15px; }
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #100d24;
+      border: 1px solid #2b2450;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .list-item.active { border-color: #22d3ee; background: #161b38; }
+    .mini-btn { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .row-inline { display: flex; gap: 8px; }
+    .row-inline input { margin-bottom: 0; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 14px; }
+    .check-row input { width: auto; margin: 0; transform: scale(1.2); }
   </style>
 </head>
 <body>
+  <!-- RELOJ -->
   <div class="card">
     <h2>Reloj del Extensible</h2>
     <div class="big-timer" id="timerPreview">02:00:00</div>
@@ -64,28 +84,61 @@
     </div>
   </div>
 
+  <!-- MULTI-BARRAS DE METAS -->
   <div class="card">
-    <h2>Barra de Metas</h2>
-    <div class="row-info" id="goalPreview">0 / 1000</div>
+    <h2>Metas (Auto-avance)</h2>
+    <div class="info" id="goalPreview">Cargando...</div>
     <div class="grid-3">
-      <button class="btn-primary" onclick="addBits(50)">+50</button>
-      <button class="btn-primary" onclick="addBits(100)">+100</button>
-      <button class="btn-primary" onclick="addBits(500)">+500</button>
+      <button class="btn-primary" onclick="addProgress(50)">+50</button>
+      <button class="btn-primary" onclick="addProgress(100)">+100</button>
+      <button class="btn-primary" onclick="addProgress(500)">+500</button>
     </div>
-    <div class="grid">
-      <button onclick="addBits(-100)">-100</button>
-      <button class="btn-red" onclick="setBits(0)">Poner en 0</button>
+    <div class="grid-3">
+      <button onclick="addProgress(-100)">-100</button>
+      <button class="btn-teal" onclick="nextGoal()">Siguiente</button>
+      <button class="btn-red" onclick="setProgress(0)">En 0</button>
     </div>
-    <input id="titleInput" placeholder="Nombre de la meta" />
-    <input id="targetInput" type="number" placeholder="Objetivo (ej. 1000)" />
-    <button class="btn-teal" style="width:100%" onclick="saveGoalConfig()">Actualizar meta</button>
+
+    <div id="goalsList" style="margin: 12px 0;"></div>
+
+    <input id="newGoalTitle" placeholder="Nueva meta (ej. Juego de terror)" />
+    <div class="row-inline">
+      <input id="newGoalTarget" type="number" placeholder="Objetivo (ej. 1000)" />
+      <button class="btn-green" style="white-space:nowrap;" onclick="addGoalItem()">+ Agregar</button>
+    </div>
   </div>
 
+  <!-- META ESPECIAL -->
   <div class="card">
-    <h2>Ruleta</h2>
+    <h2>Meta Especial (Rota cada 12s)</h2>
+    <label class="check-row">
+      <input type="checkbox" id="spEnabled" onchange="saveSpecial()" />
+      <span>Mostrar y rotar Meta Especial en el overlay</span>
+    </label>
+    <input id="spTitle" placeholder="Título (ej. Pintarme el pelo)" />
+    <div class="grid">
+      <input id="spCurrent" type="number" placeholder="Actual" />
+      <input id="spTarget" type="number" placeholder="Objetivo" />
+    </div>
+    <div class="grid">
+      <button class="btn-gold" onclick="saveSpecial()">Guardar Especial</button>
+      <button onclick="addSpecial(100)">+100 Especial</button>
+    </div>
+  </div>
+
+  <!-- RULETA CONFIGURABLE -->
+  <div class="card">
+    <h2>Ruleta Configurable</h2>
     <div class="grid">
       <button class="btn-primary" onclick="spinWheel()">Girar Ruleta</button>
       <button id="toggleWheelBtn" onclick="toggleWheel()">Mostrar / Ocultar</button>
+    </div>
+
+    <div id="wheelList" style="margin: 12px 0;"></div>
+
+    <div class="row-inline">
+      <input id="newWheelOpt" placeholder="Nuevo reto (ej. Sin audio 5m)" />
+      <button class="btn-teal" style="white-space:nowrap;" onclick="addWheelOpt()">+ Agregar</button>
     </div>
   </div>
 
@@ -105,32 +158,100 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
-    const OPTIONS_COUNT = 8;
 
     let state = {
       timer: { running: false, endTime: 0, remainingMs: 2 * 3600 * 1000 },
-      goal: { bits: 0, target: 1000, title: "Meta: Comer algo picoso" },
-      wheel: { show: false, spinId: 0, targetIndex: 0 }
+      goals: {
+        currentIndex: 0,
+        currentValue: 0,
+        list: [
+          { title: "Comer algo picoso", target: 500 },
+          { title: "Cambio de música 30m", target: 1000 },
+          { title: "Juego de terror", target: 2000 }
+        ],
+        special: { enabled: false, title: "Meta Mayor: Pintarme el pelo", current: 0, target: 5000 }
+      },
+      wheel: {
+        show: false,
+        spinId: 0,
+        targetIndex: 0,
+        options: ["10 Sentadillas", "5 min mudo", "Tomar agua", "Sensibilidad x2", "+10 min reloj", "Salvado"]
+      }
     };
 
     onValue(ref(db, "extensible"), (snap) => {
       const data = snap.val();
-      if (!data) {
-        set(ref(db, "extensible"), state);
+      if (!data || !data.goals || !data.wheel?.options) {
+        // Inicializa o migra estructura vieja
+        const merged = {
+          timer: data?.timer || state.timer,
+          goals: data?.goals || state.goals,
+          wheel: {
+            show: data?.wheel?.show || false,
+            spinId: data?.wheel?.spinId || 0,
+            targetIndex: data?.wheel?.targetIndex || 0,
+            options: data?.wheel?.options || state.wheel.options
+          }
+        };
+        set(ref(db, "extensible"), merged);
         return;
       }
-      state = { ...state, ...data };
-      document.getElementById("toggleBtn").textContent = state.timer.running ? "Pausar" : "Iniciar";
-      document.getElementById("goalPreview").textContent = `${state.goal.title} (${state.goal.bits} / ${state.goal.target})`;
-      document.getElementById("toggleWheelBtn").textContent = state.wheel.show ? "Ocultar ruleta" : "Mostrar ruleta";
+      state = data;
+      renderAll();
     });
+
+    function renderAll() {
+      document.getElementById("toggleBtn").textContent = state.timer.running ? "Pausar" : "Iniciar";
+      document.getElementById("toggleWheelBtn").textContent = state.wheel.show ? "Ocultar ruleta" : "Mostrar ruleta";
+
+      // Metas
+      const list = state.goals.list || [];
+      const idx = Math.min(state.goals.currentIndex || 0, Math.max(0, list.length - 1));
+      const curG = list[idx];
+      document.getElementById("goalPreview").textContent = curG
+        ? `${curG.title}: ${state.goals.currentValue || 0} / ${curG.target}`
+        : "Agrega una meta";
+
+      const goalsEl = document.getElementById("goalsList");
+      goalsEl.innerHTML = "";
+      list.forEach((g, i) => {
+        const div = document.createElement("div");
+        div.className = "list-item" + (i === idx ? " active" : "");
+        div.innerHTML = `
+          <span><strong>${i + 1}.</strong> ${g.title} (${g.target})</span>
+          <div style="display:flex;gap:4px;">
+            <button class="mini-btn" onclick="selectGoal(${i})">Usar</button>
+            <button class="mini-btn btn-red" onclick="removeGoal(${i})">X</button>
+          </div>`;
+        goalsEl.appendChild(div);
+      });
+
+      // Especial
+      const sp = state.goals.special || {};
+      document.getElementById("spEnabled").checked = !!sp.enabled;
+      if (document.activeElement.id !== "spTitle") document.getElementById("spTitle").value = sp.title || "";
+      if (document.activeElement.id !== "spCurrent") document.getElementById("spCurrent").value = sp.current || 0;
+      if (document.activeElement.id !== "spTarget") document.getElementById("spTarget").value = sp.target || 5000;
+
+      // Ruleta
+      const wEl = document.getElementById("wheelList");
+      wEl.innerHTML = "";
+      (state.wheel.options || []).forEach((opt, i) => {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `
+          <span>${opt}</span>
+          <button class="mini-btn btn-red" onclick="removeWheelOpt(${i})">X</button>`;
+        wEl.appendChild(div);
+      });
+    }
 
     function formatMs(ms) {
       if (ms < 0) ms = 0;
-      const totalSec = Math.floor(ms / 1000);
-      const h = Math.floor(totalSec / 3600);
-      const m = Math.floor((totalSec % 3600) / 60);
-      const s = totalSec % 60;
+      const sTot = Math.floor(ms / 1000);
+      const h = Math.floor(sTot / 3600);
+      const m = Math.floor((sTot % 3600) / 60);
+      const s = sTot % 60;
       return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
     }
 
@@ -139,46 +260,98 @@
       document.getElementById("timerPreview").textContent = formatMs(ms);
     }, 200);
 
+    // Timer
     document.getElementById("toggleBtn").onclick = () => {
       if (state.timer.running) {
-        const rem = Math.max(0, state.timer.endTime - Date.now());
-        update(ref(db, "extensible/timer"), { running: false, remainingMs: rem });
+        update(ref(db, "extensible/timer"), { running: false, remainingMs: Math.max(0, state.timer.endTime - Date.now()) });
       } else {
         update(ref(db, "extensible/timer"), { running: true, endTime: Date.now() + state.timer.remainingMs });
       }
     };
-
     document.getElementById("resetTimerBtn").onclick = () => {
       update(ref(db, "extensible/timer"), { running: false, remainingMs: 2 * 3600 * 1000, endTime: 0 });
     };
-
     window.addMin = (mins) => {
-      const delta = mins * 60 * 1000;
+      const d = mins * 60 * 1000;
       if (state.timer.running) {
-        update(ref(db, "extensible/timer"), { endTime: Math.max(Date.now(), state.timer.endTime + delta) });
+        update(ref(db, "extensible/timer"), { endTime: Math.max(Date.now(), state.timer.endTime + d) });
       } else {
-        update(ref(db, "extensible/timer"), { remainingMs: Math.max(0, state.timer.remainingMs + delta) });
+        update(ref(db, "extensible/timer"), { remainingMs: Math.max(0, state.timer.remainingMs + d) });
       }
     };
 
-    window.addBits = (n) => {
-      update(ref(db, "extensible/goal"), { bits: Math.max(0, (state.goal.bits || 0) + n) });
+    // Multi-metas con auto-avance
+    window.addProgress = (n) => {
+      const list = state.goals.list || [];
+      if (list.length === 0) return;
+      let idx = state.goals.currentIndex || 0;
+      let val = Math.max(0, (state.goals.currentValue || 0) + n);
+
+      while (idx < list.length - 1 && val >= (list[idx].target || 1)) {
+        val -= (list[idx].target || 1);
+        idx++;
+      }
+      update(ref(db, "extensible/goals"), { currentIndex: idx, currentValue: val });
     };
-    window.setBits = (n) => {
-      update(ref(db, "extensible/goal"), { bits: n });
+    window.setProgress = (n) => update(ref(db, "extensible/goals"), { currentValue: n });
+    window.selectGoal = (i) => update(ref(db, "extensible/goals"), { currentIndex: i, currentValue: 0 });
+    window.nextGoal = () => {
+      const list = state.goals.list || [];
+      if ((state.goals.currentIndex || 0) < list.length - 1) {
+        update(ref(db, "extensible/goals"), { currentIndex: state.goals.currentIndex + 1, currentValue: 0 });
+      }
     };
-    window.saveGoalConfig = () => {
-      const title = document.getElementById("titleInput").value.trim() || state.goal.title;
-      const target = Number(document.getElementById("targetInput").value) || state.goal.target;
-      update(ref(db, "extensible/goal"), { title, target });
+    window.addGoalItem = () => {
+      const t = document.getElementById("newGoalTitle").value.trim();
+      const tgt = Number(document.getElementById("newGoalTarget").value);
+      if (!t || !tgt) return;
+      const list = [...(state.goals.list || []), { title: t, target: tgt }];
+      document.getElementById("newGoalTitle").value = "";
+      document.getElementById("newGoalTarget").value = "";
+      update(ref(db, "extensible/goals"), { list });
+    };
+    window.removeGoal = (i) => {
+      const list = (state.goals.list || []).filter((_, idx) => idx !== i);
+      if (list.length === 0) return;
+      const newIdx = Math.min(state.goals.currentIndex || 0, list.length - 1);
+      update(ref(db, "extensible/goals"), { list, currentIndex: newIdx });
     };
 
-    window.toggleWheel = () => {
-      update(ref(db, "extensible/wheel"), { show: !state.wheel.show });
+    // Meta Especial
+    window.saveSpecial = () => {
+      update(ref(db, "extensible/goals/special"), {
+        enabled: document.getElementById("spEnabled").checked,
+        title: document.getElementById("spTitle").value.trim() || "Meta Especial",
+        current: Number(document.getElementById("spCurrent").value) || 0,
+        target: Number(document.getElementById("spTarget").value) || 5000
+      });
     };
+    window.addSpecial = (n) => {
+      const cur = (state.goals.special?.current || 0) + n;
+      update(ref(db, "extensible/goals/special"), { current: Math.max(0, cur) });
+    };
+
+    // Ruleta
+    window.toggleWheel = () => update(ref(db, "extensible/wheel"), { show: !state.wheel.show });
     window.spinWheel = () => {
-      const targetIndex = Math.floor(Math.random() * OPTIONS_COUNT);
-      update(ref(db, "extensible/wheel"), { show: true, targetIndex, spinId: Date.now() });
+      const len = (state.wheel.options || []).length;
+      if (len === 0) return;
+      update(ref(db, "extensible/wheel"), {
+        show: true,
+        targetIndex: Math.floor(Math.random() * len),
+        spinId: Date.now()
+      });
+    };
+    window.addWheelOpt = () => {
+      const txt = document.getElementById("newWheelOpt").value.trim();
+      if (!txt) return;
+      document.getElementById("newWheelOpt").value = "";
+      update(ref(db, "extensible/wheel"), { options: [...(state.wheel.options || []), txt] });
+    };
+    window.removeWheelOpt = (i) => {
+      const opts = (state.wheel.options || []).filter((_, idx) => idx !== i);
+      if (opts.length === 0) return;
+      update(ref(db, "extensible/wheel"), { options: opts });
     };
   </script>
 </body>
