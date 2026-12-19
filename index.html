@@ -8,23 +8,30 @@
     body {
       background: transparent;
       overflow: hidden;
-      width: 1920px;
-      height: 1080px;
       color: #fff;
-      position: relative;
     }
 
-    /* Contenedor de Reloj + Barra (arriba izquierda) */
+    /* En modo completo (sin ?view=) posiciona ambos */
+    body.mode-all { width: 1920px; height: 1080px; position: relative; }
+    body.mode-all .hud { position: absolute; top: 32px; left: 32px; }
+    body.mode-all .wheel-wrap { position: absolute; top: 50%; right: 80px; transform: translateY(-50%) scale(0.92); }
+    body.mode-all .wheel-wrap.show { transform: translateY(-50%) scale(1); }
+
+    /* En modo separado */
+    body.mode-hud .wheel-wrap { display: none !important; }
+    body.mode-hud .hud { margin: 12px; }
+
+    body.mode-wheel .hud { display: none !important; }
+    body.mode-wheel { display: flex; align-items: center; justify-content: center; width: 100vw; height: 100vh; }
+
+    /* Contenedor Reloj + Metas */
     .hud {
-      position: absolute;
-      top: 32px;
-      left: 32px;
-      width: 420px;
-      background: rgba(15, 15, 25, 0.85);
-      border: 2px solid #9146ff;
+      width: 440px;
+      background: rgba(14, 12, 30, 0.88);
+      border: 2px solid #8b5cf6;
       border-radius: 16px;
       padding: 16px 20px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.5), inset 0 0 18px rgba(139, 92, 246, 0.18);
     }
 
     .timer-row {
@@ -32,98 +39,152 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
     }
     .timer-label {
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #c4a3ff;
+      letter-spacing: 1.5px;
+      color: #c4b5fd;
     }
     .timer {
-      font-size: 40px;
+      font-size: 42px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      text-shadow: 0 0 12px rgba(145, 70, 255, 0.6);
+      text-shadow: 0 0 14px rgba(139, 92, 246, 0.7);
     }
-    .timer.paused { color: #ffad5c; }
+    .timer.paused { color: #fbbf24; text-shadow: 0 0 12px rgba(251, 191, 36, 0.5); }
 
+    .goal-box {
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .goal-box.fading {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    .goal-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      background: rgba(139, 92, 246, 0.3);
+      color: #ddd6fe;
+    }
+    .goal-badge.special {
+      background: rgba(251, 191, 36, 0.25);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+    }
     .goal-header {
       display: flex;
       justify-content: space-between;
+      align-items: baseline;
       font-size: 15px;
       font-weight: 700;
       margin-bottom: 6px;
+      gap: 10px;
+    }
+    .goal-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .goal-nums {
+      white-space: nowrap;
+      color: #67e8f9;
+      font-variant-numeric: tabular-nums;
     }
     .bar-bg {
       width: 100%;
       height: 22px;
-      background: rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.1);
       border-radius: 999px;
       overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.12);
     }
     .bar-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #9146ff, #00f5d4);
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
       border-radius: 999px;
-      transition: width 0.4s ease;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-fill.special {
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+    }
+    .next-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.65);
+      display: flex;
+      justify-content: space-between;
     }
 
-    /* Ruleta (centro derecha, se oculta si no está activa) */
+    /* Ruleta renovada (paleta morado / cian / dorado) */
     .wheel-wrap {
-      position: absolute;
-      top: 50%;
-      right: 80px;
-      transform: translateY(-50%) scale(0.9);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.35s ease, transform 0.35s ease;
       display: flex;
       flex-direction: column;
       align-items: center;
-      background: rgba(15, 15, 25, 0.9);
-      border: 2px solid #00f5d4;
-      border-radius: 20px;
-      padding: 24px;
-      box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+      background: rgba(14, 12, 30, 0.92);
+      border: 2px solid #22d3ee;
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.65), inset 0 0 24px rgba(34, 211, 238, 0.14);
     }
     .wheel-wrap.show {
       opacity: 1;
-      transform: translateY(-50%) scale(1);
+      transform: scale(1);
     }
     .pointer {
       width: 0;
       height: 0;
-      border-left: 16px solid transparent;
-      border-right: 16px solid transparent;
-      border-top: 28px solid #ffdd57;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid #fde047;
       margin-bottom: -10px;
       z-index: 2;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.7));
     }
     canvas { border-radius: 50%; }
     .wheel-result {
       margin-top: 14px;
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 800;
-      color: #ffdd57;
-      min-height: 28px;
+      color: #fde047;
+      min-height: 26px;
       text-align: center;
+      max-width: 360px;
     }
   </style>
 </head>
 <body>
   <div class="hud">
     <div class="timer-row">
-      <div class="timer-label" id="statusLabel">EN VIVO</div>
+      <div class="timer-label" id="statusLabel">EXTENSIBLE</div>
       <div class="timer" id="timerDisplay">02:00:00</div>
     </div>
-    <div class="goal-header">
-      <span id="goalTitle">Meta: Comer algo picoso</span>
-      <span id="goalNumbers">0 / 1000</span>
-    </div>
-    <div class="bar-bg">
-      <div class="bar-fill" id="barFill"></div>
+    <div class="goal-box" id="goalBox">
+      <div class="goal-badge" id="goalBadge">META 1</div>
+      <div class="goal-header">
+        <span class="goal-title" id="goalTitle">Cargando...</span>
+        <span class="goal-nums" id="goalNumbers">0 / 1000</span>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill" id="barFill"></div>
+      </div>
+      <div class="next-hint">
+        <span id="nextGoalHint"></span>
+        <span id="goalPct">0%</span>
+      </div>
     </div>
   </div>
 
@@ -136,6 +197,11 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // Modo por URL: ?view=hud | ?view=wheel | (vacío = ambos)
+    const params = new URLSearchParams(window.location.search);
+    const view = params.get("view") || "all";
+    document.body.classList.add("mode-" + (["hud", "wheel"].includes(view) ? view : "all"));
 
     const firebaseConfig = {
       apiKey: "AIzaSyD3jg8mWicayFT_udeY2X1ERC01k8W_Lo0",
@@ -150,30 +216,33 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    // Edita aquí las opciones de tu ruleta (deben ser iguales en control.html)
-    const OPTIONS = [
-      "10 Sentadillas",
-      "5 min mudo",
-      "Tomar agua",
-      "Sensibilidad x2",
-      "+10 min reloj",
-      "Salvado",
-      "Cucharada salsa",
-      "-5 min reloj"
-    ];
-    const COLORS = ["#9146ff", "#00b4d8", "#f72585", "#4361ee", "#06d6a0", "#ff9f1c", "#e63946", "#7209b7"];
+    const COLORS = ["#5b21b6", "#0e7490", "#4338ca", "#0891b2", "#6d28d9", "#1d4ed8", "#7e22ce", "#0284c7"];
 
-    // --- RELOJ ---
     let timerState = { running: false, endTime: 0, remainingMs: 2 * 3600 * 1000 };
+    let goalsData = {
+      currentIndex: 0,
+      currentValue: 0,
+      list: [{ title: "Comer algo picoso", target: 1000 }],
+      special: { enabled: false, title: "Meta Especial", current: 0, target: 5000 }
+    };
+    let showingSpecial = false;
+
     const timerDisplay = document.getElementById("timerDisplay");
     const statusLabel = document.getElementById("statusLabel");
+    const goalBox = document.getElementById("goalBox");
+    const goalBadge = document.getElementById("goalBadge");
+    const goalTitle = document.getElementById("goalTitle");
+    const goalNumbers = document.getElementById("goalNumbers");
+    const barFill = document.getElementById("barFill");
+    const nextGoalHint = document.getElementById("nextGoalHint");
+    const goalPct = document.getElementById("goalPct");
 
     function formatMs(ms) {
       if (ms < 0) ms = 0;
-      const totalSec = Math.floor(ms / 1000);
-      const h = Math.floor(totalSec / 3600);
-      const m = Math.floor((totalSec % 3600) / 60);
-      const s = totalSec % 60;
+      const sTot = Math.floor(ms / 1000);
+      const h = Math.floor(sTot / 3600);
+      const m = Math.floor((sTot % 3600) / 60);
+      const s = sTot % 60;
       return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
     }
 
@@ -184,27 +253,80 @@
       statusLabel.textContent = timerState.running ? "EXTENSIBLE" : "PAUSADO";
     }, 200);
 
-    // --- RULETA ---
+    function renderGoal() {
+      const list = Array.isArray(goalsData.list) && goalsData.list.length > 0
+        ? goalsData.list
+        : [{ title: "Meta", target: 1000 }];
+      const idx = Math.min(goalsData.currentIndex || 0, list.length - 1);
+      const sp = goalsData.special || { enabled: false };
+
+      if (showingSpecial && sp.enabled) {
+        const cur = sp.current || 0;
+        const tgt = sp.target || 1;
+        const pct = Math.min(100, Math.max(0, (cur / tgt) * 100));
+        goalBadge.textContent = "META ESPECIAL";
+        goalBadge.classList.add("special");
+        barFill.classList.add("special");
+        goalTitle.textContent = sp.title || "Meta Especial";
+        goalNumbers.textContent = `${cur} / ${tgt}`;
+        barFill.style.width = pct + "%";
+        goalPct.textContent = Math.floor(pct) + "%";
+        nextGoalHint.textContent = "Meta mayor en progreso";
+      } else {
+        const g = list[idx];
+        const cur = goalsData.currentValue || 0;
+        const tgt = g.target || 1;
+        const pct = Math.min(100, Math.max(0, (cur / tgt) * 100));
+        goalBadge.textContent = `META ${idx + 1} DE ${list.length}`;
+        goalBadge.classList.remove("special");
+        barFill.classList.remove("special");
+        goalTitle.textContent = g.title || "Meta";
+        goalNumbers.textContent = `${cur} / ${tgt}`;
+        barFill.style.width = pct + "%";
+        goalPct.textContent = Math.floor(pct) + "%";
+        const next = list[idx + 1];
+        nextGoalHint.textContent = next ? `Siguiente: ${next.title}` : "Última meta de la lista";
+      }
+    }
+
+    // Rota cada 12s entre meta actual y meta especial (si está activada)
+    setInterval(() => {
+      const sp = goalsData.special;
+      if (!sp || !sp.enabled) {
+        if (showingSpecial) { showingSpecial = false; renderGoal(); }
+        return;
+      }
+      goalBox.classList.add("fading");
+      setTimeout(() => {
+        showingSpecial = !showingSpecial;
+        renderGoal();
+        goalBox.classList.remove("fading");
+      }, 320);
+    }, 12000);
+
+    // --- RULETA DINÁMICA ---
     const canvas = document.getElementById("wheelCanvas");
     const ctx = canvas.getContext("2d");
     const wheelWrap = document.getElementById("wheelWrap");
     const wheelResult = document.getElementById("wheelResult");
+    let options = ["10 Sentadillas", "5 min mudo", "Tomar agua", "Sensibilidad x2", "+10 min reloj", "Salvado"];
     let currentRotation = 0;
     let lastSpinId = null;
 
     function drawWheel(rotRad = 0) {
-      const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 6;
-      const arc = (2 * Math.PI) / OPTIONS.length;
+      const list = options.length > 0 ? options : ["Agrega opciones"];
+      const cx = canvas.width / 2, cy = canvas.height / 2, r = cx - 8;
+      const arc = (2 * Math.PI) / list.length;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      for (let i = 0; i < OPTIONS.length; i++) {
+      for (let i = 0; i < list.length; i++) {
         const start = rotRad + i * arc;
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.arc(cx, cy, r, start, start + arc);
         ctx.fillStyle = COLORS[i % COLORS.length];
         ctx.fill();
-        ctx.strokeStyle = "#111";
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
         ctx.lineWidth = 3;
         ctx.stroke();
 
@@ -212,18 +334,29 @@
         ctx.translate(cx, cy);
         ctx.rotate(start + arc / 2);
         ctx.textAlign = "right";
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 16px Segoe UI";
-        ctx.fillText(OPTIONS[i], r - 18, 6);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = list.length > 10 ? "bold 13px Segoe UI" : "bold 15px Segoe UI";
+        const label = list[i].length > 18 ? list[i].slice(0, 17) + "…" : list[i];
+        ctx.fillText(label, r - 18, 5);
         ctx.restore();
       }
+
+      // Centro
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24, 0, 2 * Math.PI);
+      ctx.fillStyle = "#0f172a";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#fde047";
+      ctx.stroke();
     }
     drawWheel(0);
 
     function spinTo(index) {
-      const arc = (2 * Math.PI) / OPTIONS.length;
-      // El puntero está arriba (-Math.PI / 2)
-      const targetAngle = -Math.PI / 2 - (index * arc + arc / 2);
+      const list = options.length > 0 ? options : ["Agrega opciones"];
+      const safeIdx = Math.min(index, list.length - 1);
+      const arc = (2 * Math.PI) / list.length;
+      const targetAngle = -Math.PI / 2 - (safeIdx * arc + arc / 2);
       const extraSpins = 5 * 2 * Math.PI;
       const startRot = currentRotation % (2 * Math.PI);
       const endRot = startRot + extraSpins + ((targetAngle - startRot) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
@@ -239,28 +372,24 @@
         if (t < 1) {
           requestAnimationFrame(animate);
         } else {
-          wheelResult.textContent = "Resultado: " + OPTIONS[index];
+          wheelResult.textContent = list[safeIdx];
         }
       }
       requestAnimationFrame(animate);
     }
 
-    // --- ESCUCHAR FIREBASE ---
     onValue(ref(db, "extensible"), (snap) => {
       const data = snap.val();
       if (!data) return;
 
       if (data.timer) timerState = data.timer;
-
-      if (data.goal) {
-        const { bits = 0, target = 1000, title = "Meta" } = data.goal;
-        document.getElementById("goalTitle").textContent = title;
-        document.getElementById("goalNumbers").textContent = `${bits} / ${target}`;
-        const pct = Math.min(100, Math.max(0, (bits / target) * 100));
-        document.getElementById("barFill").style.width = pct + "%";
-      }
+      if (data.goals) { goalsData = data.goals; renderGoal(); }
 
       if (data.wheel) {
+        if (Array.isArray(data.wheel.options) && data.wheel.options.length > 0) {
+          options = data.wheel.options;
+          drawWheel(currentRotation);
+        }
         wheelWrap.classList.toggle("show", !!data.wheel.show);
         if (data.wheel.spinId && data.wheel.spinId !== lastSpinId) {
           if (lastSpinId !== null) spinTo(data.wheel.targetIndex || 0);
