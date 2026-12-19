@@ -30,6 +30,8 @@
     .row-inline input { margin-bottom: 0; }
     .check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 14px; }
     .check-row input { width: auto; margin: 0; transform: scale(1.2); }
+    .init-box { background: #100d24; border: 1px solid #2b2450; border-radius: 10px; padding: 10px; margin-top: 10px; }
+    .init-label { font-size: 12px; color: #a5b4fc; margin-bottom: 6px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
   </style>
 </head>
 <body>
@@ -48,6 +50,16 @@
       <button onclick="addMin(-1)">-1 min</button>
       <button onclick="addMin(-5)">-5 min</button>
       <button onclick="addMin(-15)">-15 min</button>
+    </div>
+
+    <!-- Tiempo inicial configurable desde el celular -->
+    <div class="init-box">
+      <div class="init-label">Tiempo inicial (Horas y Minutos)</div>
+      <div class="row-inline" style="margin-bottom: 0;">
+        <input id="initHours" type="number" min="0" max="99" placeholder="Horas (ej. 2)" />
+        <input id="initMins" type="number" min="0" max="59" placeholder="Min (ej. 30)" />
+        <button class="btn-teal" style="white-space:nowrap;" onclick="applyInitialTime()">Fijar</button>
+      </div>
     </div>
   </div>
 
@@ -142,7 +154,7 @@
     const db = getDatabase(app);
 
     let state = {
-      timer: { running: false, endTime: 0, remainingMs: 2 * 3600 * 1000 },
+      timer: { running: false, endTime: 0, remainingMs: 2 * 3600 * 1000, initialMs: 2 * 3600 * 1000 },
       goals: {
         currentIndex: 0,
         currentValue: 0,
@@ -174,7 +186,12 @@
             : [{ title: oldSp.title || "Meta Especial", target: oldSp.target || 20000 }]
         };
         const merged = {
-          timer: data?.timer || state.timer,
+          timer: {
+            running: data?.timer?.running || false,
+            endTime: data?.timer?.endTime || 0,
+            remainingMs: data?.timer?.remainingMs ?? (2 * 3600 * 1000),
+            initialMs: data?.timer?.initialMs ?? (2 * 3600 * 1000)
+          },
           goals: {
             currentIndex: data?.goals?.currentIndex || 0,
             currentValue: data?.goals?.currentValue || 0,
@@ -196,235 +213,20 @@
       renderAll();
     });
 
+    function getInitialMs() {
+      return state.timer?.initialMs > 0 ? state.timer.initialMs : 2 * 3600 * 1000;
+    }
+
+    function formatShortLabel(ms) {
+      const totalMin = Math.round(ms / 60000);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      if (h > 0 && m > 0) return `${h}h ${m}m`;
+      if (h > 0) return `${h}h`;
+      return `${m}m`;
+    }
+
     function renderAll() {
+      const initMs = getInitialMs();
       document.getElementById("toggleBtn").textContent = state.timer.running ? "Pausar" : "Iniciar";
-      document.getElementById("toggleWheelBtn").textContent = state.wheel.show ? "Ocultar ruleta" : "Mostrar ruleta";
-
-      // Normales
-      const list = state.goals.list || [];
-      const idx = Math.min(state.goals.currentIndex || 0, Math.max(0, list.length - 1));
-      const curG = list[idx];
-      document.getElementById("goalPreview").textContent = curG
-        ? `${curG.title}: ${state.goals.currentValue || 0} / ${curG.target}` : "Agrega una meta";
-
-      const goalsEl = document.getElementById("goalsList");
-      goalsEl.innerHTML = "";
-      list.forEach((g, i) => {
-        const div = document.createElement("div");
-        div.className = "list-item" + (i === idx ? " active" : "");
-        div.innerHTML = `
-          <span><strong>${i + 1}.</strong> ${g.title} (${g.target})</span>
-          <div style="display:flex;gap:4px;">
-            <button class="mini-btn" onclick="selectGoal(${i})">Usar</button>
-            <button class="mini-btn btn-red" onclick="removeGoal(${i})">X</button>
-          </div>`;
-        goalsEl.appendChild(div);
-      });
-
-      // Especiales
-      const sp = state.goals.special || {};
-      const spList = sp.list || [];
-      const spIdx = Math.min(sp.currentIndex || 0, Math.max(0, spList.length - 1));
-      const curSp = spList[spIdx];
-      document.getElementById("spEnabled").checked = !!sp.enabled;
-      document.getElementById("specialPreview").textContent = curSp
-        ? `Especial (${curSp.title}): ${sp.currentValue || 0} / ${curSp.target}` : "Sin metas especiales";
-
-      const spEl = document.getElementById("specialList");
-      spEl.innerHTML = "";
-      spList.forEach((g, i) => {
-        const div = document.createElement("div");
-        div.className = "list-item" + (i === spIdx ? " active-sp" : "");
-        div.innerHTML = `
-          <span><strong>★${i + 1}.</strong> ${g.title} (${g.target})</span>
-          <div style="display:flex;gap:4px;">
-            <button class="mini-btn" onclick="selectSpecialGoal(${i})">Usar</button>
-            <button class="mini-btn btn-red" onclick="removeSpecialGoal(${i})">X</button>
-          </div>`;
-        spEl.appendChild(div);
-      });
-
-      // Ruleta
-      const wEl = document.getElementById("wheelList");
-      wEl.innerHTML = "";
-      (state.wheel.options || []).forEach((opt, i) => {
-        const div = document.createElement("div");
-        div.className = "list-item";
-        div.innerHTML = `<span>${opt}</span><button class="mini-btn btn-red" onclick="removeWheelOpt(${i})">X</button>`;
-        wEl.appendChild(div);
-      });
-    }
-
-    function formatMs(ms) {
-      if (ms < 0) ms = 0;
-      const sTot = Math.floor(ms / 1000);
-      const h = Math.floor(sTot / 3600);
-      const m = Math.floor((sTot % 3600) / 60);
-      const s = sTot % 60;
-      return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
-    }
-
-    setInterval(() => {
-      const ms = state.timer.running ? (state.timer.endTime - Date.now()) : state.timer.remainingMs;
-      document.getElementById("timerPreview").textContent = formatMs(ms);
-    }, 200);
-
-    // Reloj
-    document.getElementById("toggleBtn").onclick = () => {
-      if (state.timer.running) {
-        update(ref(db, "extensible/timer"), { running: false, remainingMs: Math.max(0, state.timer.endTime - Date.now()) });
-      } else {
-        update(ref(db, "extensible/timer"), { running: true, endTime: Date.now() + state.timer.remainingMs });
-      }
-    };
-    document.getElementById("resetTimerBtn").onclick = () => {
-      update(ref(db, "extensible/timer"), { running: false, remainingMs: 2 * 3600 * 1000, endTime: 0 });
-    };
-    window.addMin = (mins) => {
-      const d = mins * 60 * 1000;
-      if (state.timer.running) update(ref(db, "extensible/timer"), { endTime: Math.max(Date.now(), state.timer.endTime + d) });
-      else update(ref(db, "extensible/timer"), { remainingMs: Math.max(0, state.timer.remainingMs + d) });
-    };
-
-    // Avanzar normales + especiales con cascada y cola de alertas (normal primero -> especial después)
-    window.addProgress = (n) => {
-      const list = state.goals.list || [];
-      const sp = state.goals.special || {};
-      const spList = sp.list || [];
-      if (list.length === 0) return;
-
-      const alertQueue = [];
-
-      // 1. Normales
-      let idx = state.goals.currentIndex || 0;
-      let val = Math.max(0, (state.goals.currentValue || 0) + n);
-      while (n > 0 && val >= (list[idx].target || 1)) {
-        alertQueue.push({ type: "normal", title: list[idx].title });
-        if (idx < list.length - 1) {
-          val -= (list[idx].target || 1);
-          idx++;
-        } else {
-          break;
-        }
-      }
-
-      // 2. Especiales
-      let spIdx = sp.currentIndex || 0;
-      let spVal = Math.max(0, (sp.currentValue || 0) + n);
-      if (spList.length > 0) {
-        while (n > 0 && spVal >= (spList[spIdx].target || 1)) {
-          alertQueue.push({ type: "special", title: spList[spIdx].title });
-          if (spIdx < spList.length - 1) {
-            spVal -= (spList[spIdx].target || 1);
-            spIdx++;
-          } else {
-            break;
-          }
-        }
-      }
-
-      const updates = {
-        currentIndex: idx,
-        currentValue: val,
-        "special/currentIndex": spIdx,
-        "special/currentValue": spVal
-      };
-
-      if (alertQueue.length > 0) {
-        updates.lastAlert = { id: Date.now(), queue: alertQueue };
-      }
-      update(ref(db, "extensible/goals"), updates);
-    };
-
-    window.addCustomAmount = () => {
-      const inp = document.getElementById("customAmount");
-      const n = Number(inp.value);
-      if (!n) return;
-      inp.value = "";
-      window.addProgress(n);
-    };
-
-    // Gestión metas normales
-    window.resetCurrentProgress = () => update(ref(db, "extensible/goals"), { currentValue: 0 });
-    window.selectGoal = (i) => update(ref(db, "extensible/goals"), { currentIndex: i, currentValue: 0 });
-    window.nextGoal = () => {
-      const list = state.goals.list || [];
-      if ((state.goals.currentIndex || 0) < list.length - 1) {
-        update(ref(db, "extensible/goals"), { currentIndex: state.goals.currentIndex + 1, currentValue: 0 });
-      }
-    };
-    window.addGoalItem = () => {
-      const t = document.getElementById("newGoalTitle").value.trim();
-      const tgt = Number(document.getElementById("newGoalTarget").value);
-      if (!t || !tgt) return;
-      document.getElementById("newGoalTitle").value = "";
-      document.getElementById("newGoalTarget").value = "";
-      update(ref(db, "extensible/goals"), { list: [...(state.goals.list || []), { title: t, target: tgt }] });
-    };
-    window.removeGoal = (i) => {
-      const list = (state.goals.list || []).filter((_, idx) => idx !== i);
-      if (list.length === 0) return;
-      update(ref(db, "extensible/goals"), { list, currentIndex: Math.min(state.goals.currentIndex || 0, list.length - 1) });
-    };
-
-    // Gestión metas especiales
-    window.toggleSpecialEnabled = () => {
-      update(ref(db, "extensible/goals/special"), { enabled: document.getElementById("spEnabled").checked });
-    };
-    window.resetSpecialProgress = () => update(ref(db, "extensible/goals/special"), { currentValue: 0 });
-    window.selectSpecialGoal = (i) => update(ref(db, "extensible/goals/special"), { currentIndex: i, currentValue: 0 });
-    window.nextSpecialGoal = () => {
-      const spList = state.goals.special?.list || [];
-      const curIdx = state.goals.special?.currentIndex || 0;
-      if (curIdx < spList.length - 1) {
-        update(ref(db, "extensible/goals/special"), { currentIndex: curIdx + 1, currentValue: 0 });
-      }
-    };
-    window.addSpecialItem = () => {
-      const t = document.getElementById("newSpTitle").value.trim();
-      const tgt = Number(document.getElementById("newSpTarget").value);
-      if (!t || !tgt) return;
-      document.getElementById("newSpTitle").value = "";
-      document.getElementById("newSpTarget").value = "";
-      update(ref(db, "extensible/goals/special"), { list: [...(state.goals.special?.list || []), { title: t, target: tgt }] });
-    };
-    window.removeSpecialGoal = (i) => {
-      const spList = (state.goals.special?.list || []).filter((_, idx) => idx !== i);
-      if (spList.length === 0) return;
-      update(ref(db, "extensible/goals/special"), {
-        list: spList,
-        currentIndex: Math.min(state.goals.special?.currentIndex || 0, spList.length - 1)
-      });
-    };
-
-    // Pruebas de alerta
-    window.testAlert = (mode) => {
-      const curNormal = state.goals.list?.[state.goals.currentIndex || 0]?.title || "Meta normal";
-      const curSpecial = state.goals.special?.list?.[state.goals.special?.currentIndex || 0]?.title || "Meta especial";
-      const queue = [];
-      if (mode === "normal" || mode === "both") queue.push({ type: "normal", title: curNormal });
-      if (mode === "special" || mode === "both") queue.push({ type: "special", title: curSpecial });
-      update(ref(db, "extensible/goals/lastAlert"), { id: Date.now(), queue });
-    };
-
-    // Ruleta
-    window.toggleWheel = () => update(ref(db, "extensible/wheel"), { show: !state.wheel.show });
-    window.spinWheel = () => {
-      const len = (state.wheel.options || []).length;
-      if (len === 0) return;
-      update(ref(db, "extensible/wheel"), { show: true, targetIndex: Math.floor(Math.random() * len), spinId: Date.now() });
-    };
-    window.addWheelOpt = () => {
-      const txt = document.getElementById("newWheelOpt").value.trim();
-      if (!txt) return;
-      document.getElementById("newWheelOpt").value = "";
-      update(ref(db, "extensible/wheel"), { options: [...(state.wheel.options || []), txt] });
-    };
-    window.removeWheelOpt = (i) => {
-      const opts = (state.wheel.options || []).filter((_, idx) => idx !== i);
-      if (opts.length === 0) return;
-      update(ref(db, "extensible/wheel"), { options: opts });
-    };
-  </script>
-</body>
-</html>
+      document.getElementById("resetTimerBtn").textContent
