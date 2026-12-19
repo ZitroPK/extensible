@@ -356,8 +356,7 @@
     const goalNumbers = document.getElementById("goalNumbers");
     const barFill = document.getElementById("barFill");
     const nextGoalHint = document.getElementById("nextGoalHint");
-    const goalPct = document.getElementById("goalPct
-                                            const goalPct = document.getElementById("goalPct");
+    const goalPct = document.getElementById("goalPct");
 
     // Motor de audio reutilizable
     let sharedAudioCtx = null;
@@ -624,4 +623,44 @@
         } else {
           wheelStatus.textContent = "¡Salió!";
           wheelWinnerText.textContent = list[safeIdx];
-          wheelResultCard.classList.add("show
+          wheelResultCard.classList.add("show");
+          wheelWrap.classList.add("winner-glow");
+          playWheelWinSound();
+          launchConfetti();
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    onValue(ref(db, "extensible"), (snap) => {
+      const data = snap.val();
+      if (!data) return;
+
+      if (data.timer) timerState = data.timer;
+      if (data.goals) {
+        goalsData = data.goals;
+        renderGoal();
+
+        if (data.goals.lastCompleted?.id && data.goals.lastCompleted.id !== lastCompletedId) {
+          if (lastCompletedId !== null) {
+            triggerCelebration(data.goals.lastCompleted.title || "Meta alcanzada");
+          }
+          lastCompletedId = data.goals.lastCompleted.id;
+        }
+      }
+
+      if (data.wheel) {
+        if (Array.isArray(data.wheel.options) && data.wheel.options.length > 0) {
+          options = data.wheel.options;
+          drawWheel(currentRotation);
+        }
+        wheelWrap.classList.toggle("show", !!data.wheel.show);
+        if (data.wheel.spinId && data.wheel.spinId !== lastSpinId) {
+          if (lastSpinId !== null) spinTo(data.wheel.targetIndex || 0);
+          lastSpinId = data.wheel.spinId;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
