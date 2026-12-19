@@ -7,58 +7,24 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
     body { background: #0d0b1a; color: #fff; padding: 14px; max-width: 500px; margin: auto; padding-bottom: 40px; }
-    .card {
-      background: #18142e;
-      border: 1px solid #312a5e;
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
+    .card { background: #18142e; border: 1px solid #312a5e; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
     h2 { font-size: 15px; color: #c4b5fd; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.8px; }
     .big-timer { font-size: 38px; font-weight: 800; text-align: center; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
     .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
-    button {
-      padding: 12px 10px;
-      border: none;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 700;
-      color: #fff;
-      background: #2b2450;
-      cursor: pointer;
-    }
+    button { padding: 12px 10px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; color: #fff; background: #2b2450; cursor: pointer; }
     button:active { transform: scale(0.97); }
     .btn-primary { background: #7c3aed; }
     .btn-green { background: #059669; }
     .btn-red { background: #dc2626; }
     .btn-teal { background: #0891b2; }
     .btn-gold { background: #d97706; }
-    input {
-      width: 100%;
-      padding: 11px;
-      border-radius: 10px;
-      border: 1px solid #3c3470;
-      background: #0f0c20;
-      color: #fff;
-      font-size: 14px;
-      margin-bottom: 8px;
-    }
+    input { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #3c3470; background: #0f0c20; color: #fff; font-size: 14px; margin-bottom: 8px; }
     .info { text-align: center; font-weight: 700; margin-bottom: 6px; color: #67e8f9; font-size: 15px; }
     .sub-info { text-align: center; font-weight: 600; margin-bottom: 10px; color: #fde68a; font-size: 13px; }
-    .list-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #100d24;
-      border: 1px solid #2b2450;
-      border-radius: 10px;
-      padding: 8px 10px;
-      margin-bottom: 6px;
-      gap: 8px;
-      font-size: 14px;
-    }
+    .list-item { display: flex; align-items: center; justify-content: space-between; background: #100d24; border: 1px solid #2b2450; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; gap: 8px; font-size: 14px; }
     .list-item.active { border-color: #22d3ee; background: #161b38; }
+    .list-item.active-sp { border-color: #facc15; background: #2b2312; }
     .mini-btn { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
     .row-inline { display: flex; gap: 8px; margin-bottom: 8px; }
     .row-inline input { margin-bottom: 0; }
@@ -85,9 +51,9 @@
     </div>
   </div>
 
-  <!-- MULTI-BARRAS LIGADAS -->
+  <!-- METAS NORMALES -->
   <div class="card">
-    <h2>Metas (Ligadas a Especial)</h2>
+    <h2>Metas Normales (Ligadas a Especiales)</h2>
     <div class="info" id="goalPreview">Cargando...</div>
     <div class="sub-info" id="specialPreview">Especial: 0 / 20000</div>
 
@@ -109,28 +75,38 @@
 
     <div id="goalsList" style="margin: 12px 0;"></div>
 
-    <input id="newGoalTitle" placeholder="Nueva meta (ej. Juego de terror)" />
+    <input id="newGoalTitle" placeholder="Nueva meta normal (ej. Juego de terror)" />
     <div class="row-inline">
       <input id="newGoalTarget" type="number" placeholder="Objetivo (ej. 1550)" />
       <button class="btn-green" style="white-space:nowrap;" onclick="addGoalItem()">+ Agregar</button>
     </div>
   </div>
 
-  <!-- META ESPECIAL -->
+  <!-- MULTI-METAS ESPECIALES -->
   <div class="card">
-    <h2>Meta Especial (Suma automática)</h2>
+    <h2>Metas Especiales (En cola, suma automática)</h2>
     <label class="check-row">
-      <input type="checkbox" id="spEnabled" onchange="saveSpecial()" />
+      <input type="checkbox" id="spEnabled" onchange="toggleSpecialEnabled()" />
       <span>Mostrar y rotar Meta Especial cada 12s</span>
     </label>
-    <input id="spTitle" placeholder="Título (ej. Pintarme el pelo)" />
-    <div class="grid">
-      <input id="spCurrent" type="number" placeholder="Total actual" />
-      <input id="spTarget" type="number" placeholder="Objetivo (ej. 20000)" />
+
+    <div class="grid-3">
+      <button onclick="testAlert('normal')">Probar Normal</button>
+      <button class="btn-gold" onclick="testAlert('special')">Probar Especial</button>
+      <button class="btn-primary" onclick="testAlert('both')">Probar Ambas</button>
     </div>
+
     <div class="grid">
-      <button class="btn-gold" onclick="saveSpecial()">Guardar Especial</button>
-      <button onclick="testCelebration()">Probar Alerta</button>
+      <button class="btn-teal" onclick="nextSpecialGoal()">Siguiente Especial</button>
+      <button class="btn-red" onclick="resetSpecialProgress()">Especial en 0</button>
+    </div>
+
+    <div id="specialList" style="margin: 12px 0;"></div>
+
+    <input id="newSpTitle" placeholder="Nueva meta especial (ej. Pintarme el pelo)" />
+    <div class="row-inline">
+      <input id="newSpTarget" type="number" placeholder="Objetivo (ej. 20000)" />
+      <button class="btn-gold" style="white-space:nowrap;" onclick="addSpecialItem()">+ Agregar</button>
     </div>
   </div>
 
@@ -170,27 +146,42 @@
       goals: {
         currentIndex: 0,
         currentValue: 0,
-        list: [
-          { title: "Meta 1", target: 550 },
-          { title: "Meta 2", target: 1550 }
-        ],
-        special: { enabled: true, title: "Meta Especial", current: 0, target: 20000 },
-        lastCompleted: { title: "", id: 0 }
+        list: [{ title: "Meta 1", target: 550 }, { title: "Meta 2", target: 1550 }],
+        special: {
+          enabled: true,
+          currentIndex: 0,
+          currentValue: 0,
+          list: [{ title: "Meta Especial 1", target: 20000 }]
+        },
+        lastAlert: { id: 0, queue: [] }
       },
       wheel: {
-        show: false,
-        spinId: 0,
-        targetIndex: 0,
+        show: false, spinId: 0, targetIndex: 0,
         options: ["10 Sentadillas", "5 min mudo", "Tomar agua", "Sensibilidad x2", "+10 min reloj", "Salvado"]
       }
     };
 
     onValue(ref(db, "extensible"), (snap) => {
       const data = snap.val();
-      if (!data || !data.goals || !data.wheel?.options) {
+      if (!data || !data.goals || !data.wheel?.options || !Array.isArray(data.goals.special?.list)) {
+        const oldSp = data?.goals?.special || {};
+        const migratedSpecial = {
+          enabled: oldSp.enabled !== undefined ? oldSp.enabled : true,
+          currentIndex: oldSp.currentIndex || 0,
+          currentValue: oldSp.currentValue !== undefined ? oldSp.currentValue : (oldSp.current || 0),
+          list: Array.isArray(oldSp.list) && oldSp.list.length > 0
+            ? oldSp.list
+            : [{ title: oldSp.title || "Meta Especial", target: oldSp.target || 20000 }]
+        };
         const merged = {
           timer: data?.timer || state.timer,
-          goals: data?.goals || state.goals,
+          goals: {
+            currentIndex: data?.goals?.currentIndex || 0,
+            currentValue: data?.goals?.currentValue || 0,
+            list: data?.goals?.list || state.goals.list,
+            special: migratedSpecial,
+            lastAlert: data?.goals?.lastAlert || { id: 0, queue: [] }
+          },
           wheel: {
             show: data?.wheel?.show || false,
             spinId: data?.wheel?.spinId || 0,
@@ -209,16 +200,12 @@
       document.getElementById("toggleBtn").textContent = state.timer.running ? "Pausar" : "Iniciar";
       document.getElementById("toggleWheelBtn").textContent = state.wheel.show ? "Ocultar ruleta" : "Mostrar ruleta";
 
+      // Normales
       const list = state.goals.list || [];
       const idx = Math.min(state.goals.currentIndex || 0, Math.max(0, list.length - 1));
       const curG = list[idx];
       document.getElementById("goalPreview").textContent = curG
-        ? `${curG.title}: ${state.goals.currentValue || 0} / ${curG.target}`
-        : "Agrega una meta";
-
-      const sp = state.goals.special || {};
-      document.getElementById("specialPreview").textContent =
-        `${sp.title || "Especial"}: ${sp.current || 0} / ${sp.target || 20000}`;
+        ? `${curG.title}: ${state.goals.currentValue || 0} / ${curG.target}` : "Agrega una meta";
 
       const goalsEl = document.getElementById("goalsList");
       goalsEl.innerHTML = "";
@@ -234,11 +221,30 @@
         goalsEl.appendChild(div);
       });
 
+      // Especiales
+      const sp = state.goals.special || {};
+      const spList = sp.list || [];
+      const spIdx = Math.min(sp.currentIndex || 0, Math.max(0, spList.length - 1));
+      const curSp = spList[spIdx];
       document.getElementById("spEnabled").checked = !!sp.enabled;
-      if (document.activeElement.id !== "spTitle") document.getElementById("spTitle").value = sp.title || "";
-      if (document.activeElement.id !== "spCurrent") document.getElementById("spCurrent").value = sp.current || 0;
-      if (document.activeElement.id !== "spTarget") document.getElementById("spTarget").value = sp.target || 20000;
+      document.getElementById("specialPreview").textContent = curSp
+        ? `Especial (${curSp.title}): ${sp.currentValue || 0} / ${curSp.target}` : "Sin metas especiales";
 
+      const spEl = document.getElementById("specialList");
+      spEl.innerHTML = "";
+      spList.forEach((g, i) => {
+        const div = document.createElement("div");
+        div.className = "list-item" + (i === spIdx ? " active-sp" : "");
+        div.innerHTML = `
+          <span><strong>★${i + 1}.</strong> ${g.title} (${g.target})</span>
+          <div style="display:flex;gap:4px;">
+            <button class="mini-btn" onclick="selectSpecialGoal(${i})">Usar</button>
+            <button class="mini-btn btn-red" onclick="removeSpecialGoal(${i})">X</button>
+          </div>`;
+        spEl.appendChild(div);
+      });
+
+      // Ruleta
       const wEl = document.getElementById("wheelList");
       wEl.innerHTML = "";
       (state.wheel.options || []).forEach((opt, i) => {
@@ -276,51 +282,57 @@
     };
     window.addMin = (mins) => {
       const d = mins * 60 * 1000;
-      if (state.timer.running) {
-        update(ref(db, "extensible/timer"), { endTime: Math.max(Date.now(), state.timer.endTime + d) });
-      } else {
-        update(ref(db, "extensible/timer"), { remainingMs: Math.max(0, state.timer.remainingMs + d) });
-      }
+      if (state.timer.running) update(ref(db, "extensible/timer"), { endTime: Math.max(Date.now(), state.timer.endTime + d) });
+      else update(ref(db, "extensible/timer"), { remainingMs: Math.max(0, state.timer.remainingMs + d) });
     };
 
-    // Multi-metas con cascada + avance ligado en Meta Especial + alerta
+    // Avanzar normales + especiales con cascada y cola de alertas (normal primero -> especial después)
     window.addProgress = (n) => {
       const list = state.goals.list || [];
+      const sp = state.goals.special || {};
+      const spList = sp.list || [];
       if (list.length === 0) return;
 
+      const alertQueue = [];
+
+      // 1. Normales
       let idx = state.goals.currentIndex || 0;
-      let val = (state.goals.currentValue || 0) + n;
-      if (val < 0) val = 0;
-
-      const completedTitles = [];
-
+      let val = Math.max(0, (state.goals.currentValue || 0) + n);
       while (n > 0 && val >= (list[idx].target || 1)) {
-        completedTitles.push(list[idx].title);
+        alertQueue.push({ type: "normal", title: list[idx].title });
         if (idx < list.length - 1) {
           val -= (list[idx].target || 1);
           idx++;
         } else {
-          // Última meta alcanzada: ya no avanza de índice
           break;
         }
       }
 
-      const sp = state.goals.special || {};
-      const newSpecialCurrent = Math.max(0, (sp.current || 0) + n);
+      // 2. Especiales
+      let spIdx = sp.currentIndex || 0;
+      let spVal = Math.max(0, (sp.currentValue || 0) + n);
+      if (spList.length > 0) {
+        while (n > 0 && spVal >= (spList[spIdx].target || 1)) {
+          alertQueue.push({ type: "special", title: spList[spIdx].title });
+          if (spIdx < spList.length - 1) {
+            spVal -= (spList[spIdx].target || 1);
+            spIdx++;
+          } else {
+            break;
+          }
+        }
+      }
 
       const updates = {
         currentIndex: idx,
         currentValue: val,
-        "special/current": newSpecialCurrent
+        "special/currentIndex": spIdx,
+        "special/currentValue": spVal
       };
 
-      if (completedTitles.length > 0) {
-        updates.lastCompleted = {
-          title: completedTitles.join(" + "),
-          id: Date.now()
-        };
+      if (alertQueue.length > 0) {
+        updates.lastAlert = { id: Date.now(), queue: alertQueue };
       }
-
       update(ref(db, "extensible/goals"), updates);
     };
 
@@ -332,6 +344,7 @@
       window.addProgress(n);
     };
 
+    // Gestión metas normales
     window.resetCurrentProgress = () => update(ref(db, "extensible/goals"), { currentValue: 0 });
     window.selectGoal = (i) => update(ref(db, "extensible/goals"), { currentIndex: i, currentValue: 0 });
     window.nextGoal = () => {
@@ -344,10 +357,9 @@
       const t = document.getElementById("newGoalTitle").value.trim();
       const tgt = Number(document.getElementById("newGoalTarget").value);
       if (!t || !tgt) return;
-      const list = [...(state.goals.list || []), { title: t, target: tgt }];
       document.getElementById("newGoalTitle").value = "";
       document.getElementById("newGoalTarget").value = "";
-      update(ref(db, "extensible/goals"), { list });
+      update(ref(db, "extensible/goals"), { list: [...(state.goals.list || []), { title: t, target: tgt }] });
     };
     window.removeGoal = (i) => {
       const list = (state.goals.list || []).filter((_, idx) => idx !== i);
@@ -355,19 +367,44 @@
       update(ref(db, "extensible/goals"), { list, currentIndex: Math.min(state.goals.currentIndex || 0, list.length - 1) });
     };
 
-    // Meta Especial
-    window.saveSpecial = () => {
+    // Gestión metas especiales
+    window.toggleSpecialEnabled = () => {
+      update(ref(db, "extensible/goals/special"), { enabled: document.getElementById("spEnabled").checked });
+    };
+    window.resetSpecialProgress = () => update(ref(db, "extensible/goals/special"), { currentValue: 0 });
+    window.selectSpecialGoal = (i) => update(ref(db, "extensible/goals/special"), { currentIndex: i, currentValue: 0 });
+    window.nextSpecialGoal = () => {
+      const spList = state.goals.special?.list || [];
+      const curIdx = state.goals.special?.currentIndex || 0;
+      if (curIdx < spList.length - 1) {
+        update(ref(db, "extensible/goals/special"), { currentIndex: curIdx + 1, currentValue: 0 });
+      }
+    };
+    window.addSpecialItem = () => {
+      const t = document.getElementById("newSpTitle").value.trim();
+      const tgt = Number(document.getElementById("newSpTarget").value);
+      if (!t || !tgt) return;
+      document.getElementById("newSpTitle").value = "";
+      document.getElementById("newSpTarget").value = "";
+      update(ref(db, "extensible/goals/special"), { list: [...(state.goals.special?.list || []), { title: t, target: tgt }] });
+    };
+    window.removeSpecialGoal = (i) => {
+      const spList = (state.goals.special?.list || []).filter((_, idx) => idx !== i);
+      if (spList.length === 0) return;
       update(ref(db, "extensible/goals/special"), {
-        enabled: document.getElementById("spEnabled").checked,
-        title: document.getElementById("spTitle").value.trim() || "Meta Especial",
-        current: Number(document.getElementById("spCurrent").value) || 0,
-        target: Number(document.getElementById("spTarget").value) || 20000
+        list: spList,
+        currentIndex: Math.min(state.goals.special?.currentIndex || 0, spList.length - 1)
       });
     };
-    window.testCelebration = () => {
-      const list = state.goals.list || [];
-      const curTitle = list[state.goals.currentIndex || 0]?.title || "Meta de prueba";
-      update(ref(db, "extensible/goals/lastCompleted"), { title: curTitle, id: Date.now() });
+
+    // Pruebas de alerta
+    window.testAlert = (mode) => {
+      const curNormal = state.goals.list?.[state.goals.currentIndex || 0]?.title || "Meta normal";
+      const curSpecial = state.goals.special?.list?.[state.goals.special?.currentIndex || 0]?.title || "Meta especial";
+      const queue = [];
+      if (mode === "normal" || mode === "both") queue.push({ type: "normal", title: curNormal });
+      if (mode === "special" || mode === "both") queue.push({ type: "special", title: curSpecial });
+      update(ref(db, "extensible/goals/lastAlert"), { id: Date.now(), queue });
     };
 
     // Ruleta
@@ -375,11 +412,7 @@
     window.spinWheel = () => {
       const len = (state.wheel.options || []).length;
       if (len === 0) return;
-      update(ref(db, "extensible/wheel"), {
-        show: true,
-        targetIndex: Math.floor(Math.random() * len),
-        spinId: Date.now()
-      });
+      update(ref(db, "extensible/wheel"), { show: true, targetIndex: Math.floor(Math.random() * len), spinId: Date.now() });
     };
     window.addWheelOpt = () => {
       const txt = document.getElementById("newWheelOpt").value.trim();
